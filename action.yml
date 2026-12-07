@@ -1,0 +1,52 @@
+name: "PR Guardian"
+description: "AI pull-request auditor: hallucinated dependencies, security issues, AI-generated anti-patterns and logic flaws (Claude + static analysis)."
+branding:
+  icon: shield
+  color: purple
+inputs:
+  gemini-api-key:
+    description: "Google Gemini API key (free tier). Used first if set."
+    required: false
+    default: ""
+  anthropic-api-key:
+    description: "Anthropic API key. Leave empty to run static checks only."
+    required: false
+    default: ""
+  model:
+    description: "Model name for the chosen provider (optional)"
+    required: false
+    default: ""
+  fail-on:
+    description: "Fail the check at this severity or above: critical | high | medium | low"
+    required: false
+    default: "high"
+  semgrep:
+    description: "Also run Semgrep (true/false)"
+    required: false
+    default: "true"
+  github-token:
+    description: "Token used to read the PR and post the comment"
+    required: false
+    default: ${{ github.token }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - shell: bash
+      run: |
+        pip install -q -r "${{ github.action_path }}/requirements.txt"
+        if [ "${{ inputs.semgrep }}" = "true" ]; then pip install -q semgrep; fi
+    - shell: bash
+      env:
+        PYTHONPATH: ${{ github.action_path }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+        GEMINI_API_KEY: ${{ inputs.gemini-api-key }}
+        ANTHROPIC_API_KEY: ${{ inputs.anthropic-api-key }}
+        PRG_MODEL_OVERRIDE: ${{ inputs.model }}
+      run: |
+        EXTRA=""
+        if [ -n "$PRG_MODEL_OVERRIDE" ]; then EXTRA="--model $PRG_MODEL_OVERRIDE"; fi
+        if [ "${{ inputs.semgrep }}" != "true" ]; then EXTRA="$EXTRA --no-semgrep"; fi
+        python -m pr_guardian --comment --annotations --fail-on "${{ inputs.fail-on }}" --repo-root "$GITHUB_WORKSPACE" $EXTRA

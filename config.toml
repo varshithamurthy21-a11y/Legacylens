@@ -1,0 +1,10 @@
+[theme]
+base = "dark"
+primaryColor = "#B59BFF"              # lavender: main actions
+backgroundColor = "#18142C"           # violet night
+secondaryBackgroundColor = "#221C3D"  # raised surfaces, inputs
+textColor = "#EEEAF8"
+font = "sans serif"
+
+[client]
+toolbarMode = "viewer"                # hides the developer "Deploy" menu for visitors

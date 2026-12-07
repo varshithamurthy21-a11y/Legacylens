@@ -1,0 +1,47 @@
+# Copy this file into  .github/workflows/  of the repository you want to protect.
+# Needs one repo secret: GEMINI_API_KEY (free, aistudio.google.com)  — Settings → Secrets and variables → Actions
+# (or ANTHROPIC_API_KEY if you prefer Claude)
+name: PR Guardian
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: write     # to post the review comment
+
+concurrency:
+  group: pr-guardian-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Option A: PR Guardian lives inside this repo (copy the pr_guardian/ folder in)
+      - name: Install
+        run: pip install google-genai anthropic requests semgrep
+
+      - name: Run PR Guardian
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python -m pr_guardian --comment --annotations --fail-on high --repo-root .
+
+      # Option B: use it as a reusable action from its own repo instead of the two steps above:
+      # - uses: YOUR-GITHUB-USERNAME/pr-guardian@main
+      #   with:
+      #     gemini-api-key: ${{ secrets.GEMINI_API_KEY }}
+      #     fail-on: high

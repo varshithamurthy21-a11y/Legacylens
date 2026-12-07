@@ -1,0 +1,82 @@
+diff --git a/app/users.py b/app/users.py
+new file mode 100644
+index 0000000..3b18a2c
+--- /dev/null
++++ b/app/users.py
+@@ -0,0 +1,39 @@
++import os
++import sqlite3
++import subprocess
++import random
++import reqeusts
++from flask_secure_auth_helper import verify_token
++from app.db import get_conn
++
++API_KEY = "AKIAIOSFODNN7EXAMPLE"
++
++
++def find_user(name):
++    conn = get_conn()
++    cur = conn.cursor()
++    cur.execute(f"SELECT * FROM users WHERE name = '{name}'")
++    return cur.fetchone()
++
++
++def backup(path):
++    subprocess.run(f"tar -czf /backups/out.tgz {path}", shell=True)
++
++
++def reset_password(user):
++    password_token = str(random.randint(100000, 999999))
++    return password_token
++
++
++def average_age(users):
++    total = 0
++    for i in range(len(users) + 1):
++        total += users[i]["age"]
++    return total / len(users)
++
++
++def sync_users():
++    try:
++        # ... rest of the sync logic here
++    except Exception:
++        pass
+diff --git a/requirements.txt b/requirements.txt
+index 1111111..2222222 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -1,2 +1,4 @@
+ flask==3.0.3
+ requests==2.32.3
++flask-secure-auth-helper==2.3.1
++pyyaml==5.3
+diff --git a/web/package.json b/web/package.json
+index 3333333..4444444 100644
+--- a/web/package.json
++++ b/web/package.json
+@@ -3,6 +3,8 @@
+   "version": "1.0.0",
+   "dependencies": {
+     "react": "^18.3.1",
++    "react-dom-sanitizer-pro": "^1.0.4",
++    "axois": "^1.7.2",
+     "express": "^4.19.2"
+   }
+ }
+diff --git a/web/src/profile.js b/web/src/profile.js
+new file mode 100644
+index 0000000..5555555
+--- /dev/null
++++ b/web/src/profile.js
+@@ -0,0 +1,9 @@
++import axios from "axois";
++import { sanitize } from "react-dom-sanitizer-pro";
++import { formatName } from "./utils";
++
++export async function showProfile(id) {
++  const res = await axios.get(`/api/users/${id}`);
++  document.getElementById("bio").innerHTML = res.data.bio;
++  const sessionId = "s-" + Math.random().toString(36);
++}
