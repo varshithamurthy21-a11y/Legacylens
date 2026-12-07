@@ -1,0 +1,5 @@
+.env
+__pycache__/
+.legacylens/
+tests_legacylens/
+.pytest_cache/
